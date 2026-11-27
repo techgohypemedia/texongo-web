@@ -342,3 +342,16 @@ p[class*="font-medium"] {
 [id^="cart-page-remove-btn-"] span {
   font-size: 12px !important;
 }
+@keyframes heroCue {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
+}
+
+/* 3D fabric hero: opt out of the homepage heading/paragraph overrides */
+.homepage-container .fabric-hero h1,
+.homepage-container .fabric-hero h2 {
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: -0.03em !important;
+}
+.fabric-hero a { color: #ffffff; }

@@ -8,7 +8,7 @@ import { motion, useScroll } from "framer-motion";
 import { ReactLenis } from "lenis/react";
 import styles from "./page.module.css";
 import { LazyVideo } from "./lazy-video";
-import ScrollExpandMedia from "../components/ui/scroll-expansion-hero";
+import FabricHero from "../components/hero/fabric-hero";
 import { LazySection } from "../components/ui/lazy-section";
 import type { Fabric, ShopifyCollectionListItem } from "../lib/shopify";
 
@@ -433,38 +433,7 @@ export function HomeExperience({ products, blogs, newArrivals, collections }: { 
     return result;
   }, [products]);
 
-  const heroImages = useMemo(() => {
-    const heroCategories = ["Single Jersey", "French Terry", "Rib", "Waffle", "Pique"];
-    const images = heroCategories.map(name => {
-      const collectionHandle = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-      const collection = collections?.find(c => 
-          c.title.toLowerCase() === name.toLowerCase() || 
-          c.handle === collectionHandle
-      );
-      
-      if (collection?.image && collection.image !== "") return collection.image;
-      
-      const product = products?.find(p => 
-         p.knit_style?.toLowerCase() === name.toLowerCase() || 
-         p.type?.toLowerCase() === name.toLowerCase() || 
-         p.name?.toLowerCase().includes(name.toLowerCase())
-      );
-      if (product?.image && product.image !== "") return product.image;
-      return "";
-    }).filter(img => img !== "");
-    
-    // Ensure we have at least some images to prevent empty carousel breaking
-    if (images.length === 0) {
-      return [
-        "/category/fabric-single-jersey.png",
-        "/category/fabric-french-terry.png",
-        "/category/fabric-rib.png",
-        "/category/fabric-waffle.png",
-        "/category/fabric-pique.png"
-      ];
-    }
-    return images;
-  }, [collections, products]);
+
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 50);
@@ -476,15 +445,7 @@ export function HomeExperience({ products, blogs, newArrivals, collections }: { 
     <ReactLenis root>
       <main className="homepage-container relative overflow-clip bg-[#F9FAFB] text-[#121212]">
         {/* ── HERO ─────────────────────────────────────────── */}
-        <ScrollExpandMedia
-          mediaType="video"
-          mediaSrc="/Texongohomepagevideo.mp4"
-          bgImageSrc={heroImages}
-          title="Premium Knits"
-          date="Collection 2026"
-          scrollToExpand="Scroll to Explore"
-          textBlend={true}
-        >
+        <FabricHero>
           <div className="max-w-4xl mx-auto text-center pt-0 pb-4 px-6">
 
             <h2 className="hp-heading mb-1.5 md:mb-2 text-black">Crafting the <span className="text-[#57AD43]">Future</span> of Fabric</h2>
@@ -492,7 +453,7 @@ export function HomeExperience({ products, blogs, newArrivals, collections }: { 
               Texongo combines traditional craftsmanship with cutting-edge 3D visualization. Our digital-first approach allows designers to experience the texture, drape, and movement of high-performance textiles before the first thread is even woven.
             </p>
           </div>
-        </ScrollExpandMedia>
+        </FabricHero>
 
 
 
