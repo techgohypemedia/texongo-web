@@ -28,7 +28,6 @@ const navItems = [
     ]
   },
   { name: "Blog", href: "/blog" },
-  { name: "Knit Style", href: fabricCategoryHref("Knit Style") },
   { name: "About Us", href: "/about-us" },
   { name: "Contact Us", href: "/contact-us" },
 ];
@@ -408,6 +407,7 @@ export function Navbar() {
                                   <div className="space-y-1">
                                     <Link
                                       href={fabricCategoryHref(category.title)}
+                                      onClick={() => setHoveredItem(null)}
                                       className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#57AD43] hover:text-black transition-colors flex items-center whitespace-nowrap block"
                                     >
                                       {category.title}
@@ -420,6 +420,7 @@ export function Navbar() {
                                       <li key={subItem}>
                                         <Link
                                           href={fabricCategoryHref(subItem)}
+                                          onClick={() => setHoveredItem(null)}
                                           className="flex items-center px-3 py-1.5 text-[11px] font-medium text-gray-400 hover:text-[#57AD43] hover:font-bold hover:bg-black/5 rounded-lg transition-all w-full"
                                         >
                                           {subItem}

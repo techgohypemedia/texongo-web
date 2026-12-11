@@ -150,6 +150,9 @@ export function FabricsCatalogClient({ initialFabrics }: FabricsCatalogClientPro
           } else if (normParam === "printed") {
             const searchStr = `${f.name || ""}`.toLowerCase();
             categoryMatch = searchStr.includes("printed") || searchStr.includes("print");
+          } else if (normParam === "yarndyed") {
+            const searchStr = `${f.name || ""} ${f.fabric || ""} ${f.knit_style || ""} ${f.type || ""} ${f.composition || ""}`.toLowerCase();
+            categoryMatch = searchStr.includes("yarn dyed") || searchStr.includes("yarn-dyed") || searchStr.includes("yarndyed");
           } else {
             // Helper to normalize and check for containing or being contained (handles singular/plural and partial words)
             const checkMatch = (val: string | undefined | null) => {
@@ -255,10 +258,43 @@ export function FabricsCatalogClient({ initialFabrics }: FabricsCatalogClientPro
       });
   }, [fabrics, selectedGsm, gsmInput, selectedColor, sortBy, categoryParam, queryParam]);
 
+  // For Single Jersey page only: repeat existing displayed images for any fabric missing an image
+  // (stripe products get stripe images, non-stripe products get solid/non-stripe images)
+  const displayFabrics = useMemo(() => {
+    const normCat = categoryParam.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (normCat !== "singlejersey") return filteredFabrics;
+
+    const withImages = filteredFabrics.filter((f) => f.image && f.image !== "");
+
+    const stripeImages = withImages
+      .filter((f) => f.name.toLowerCase().includes("stripe"))
+      .map((f) => f.image);
+    const solidImages = withImages
+      .filter((f) => !f.name.toLowerCase().includes("stripe"))
+      .map((f) => f.image);
+    const allImages = withImages.map((f) => f.image);
+    const defaultSolidFallback = ["/category/fabric-single-jersey.png"];
+
+    let stripeIdx = 0;
+    let solidIdx = 0;
+
+    return filteredFabrics.map((f) => {
+      if (f.image && f.image !== "") return f;
+      const isStripe = f.name.toLowerCase().includes("stripe");
+      const pool = isStripe
+        ? (stripeImages.length > 0 ? stripeImages : (allImages.length > 0 ? allImages : defaultSolidFallback))
+        : (solidImages.length > 0 ? solidImages : (allImages.length > 0 ? allImages : defaultSolidFallback));
+      const fallbackImage = isStripe
+        ? pool[stripeIdx++ % pool.length]
+        : pool[solidIdx++ % pool.length];
+      return { ...f, image: fallbackImage };
+    });
+  }, [filteredFabrics, categoryParam]);
+
   // Pagination Logic
-  const totalPages = Math.ceil(filteredFabrics.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(displayFabrics.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedFabrics = filteredFabrics.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const paginatedFabrics = displayFabrics.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -283,214 +319,214 @@ export function FabricsCatalogClient({ initialFabrics }: FabricsCatalogClientPro
 
   return (
     <>
-    {/* Title Header Section */}
-    <div className="max-w-[1680px] mx-auto px-6 lg:px-10 pt-28 md:pt-36 pb-6 relative z-[100]">
-      <div className="flex flex-col items-center gap-4 text-center">
-        <span className="text-[10px] font-black uppercase tracking-[0.4em] text-[#57AD43] mb-1 block">{headingEyebrow}</span>
-        <h1 className="text-3xl md:text-6xl font-bold tracking-tight text-black">
-          {headingLead && <>{headingLead} </>}<span className="text-[#57AD43]">{headingAccent}</span>
-        </h1>
-        <div className="h-px bg-emerald-100/60 w-24 mx-auto mt-4" />
+      {/* Title Header Section */}
+      <div className="max-w-[1680px] mx-auto px-6 lg:px-10 pt-28 md:pt-36 pb-6 relative z-[100]">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <span className="text-[10px] font-black uppercase tracking-[0.4em] text-[#57AD43] mb-1 block">{headingEyebrow}</span>
+          <h1 className="text-3xl md:text-6xl font-bold tracking-tight text-black">
+            {headingLead && <>{headingLead} </>}<span className="text-[#57AD43]">{headingAccent}</span>
+          </h1>
+          <div className="h-px bg-emerald-100/60 w-24 mx-auto mt-4" />
+        </div>
       </div>
-    </div>
-    <div className="max-w-[1680px] mx-auto px-6 lg:px-10 pb-20 relative z-[50]">
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-12 mt-0 md:mt-2">
+      <div className="max-w-[1680px] mx-auto px-6 lg:px-10 pb-20 relative z-[50]">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-12 mt-0 md:mt-2">
 
-        {/* Filters Sidebar (Left Column on Desktop, stacks on top on Mobile) */}
-        <div className="lg:col-span-1 order-1 lg:order-1">
-          <div className="lg:sticky lg:top-28 space-y-6 lg:pr-8 lg:border-r lg:border-gray-100 relative z-[200]">
-            <div className="flex items-center gap-2 pb-2">
-              <Filter size={14} className="text-black" />
-              <span className="text-[11px] font-black uppercase tracking-widest text-black">Filter & Sort</span>
-            </div>
+          {/* Filters Sidebar (Left Column on Desktop, stacks on top on Mobile) */}
+          <div className="lg:col-span-1 order-1 lg:order-1">
+            <div className="lg:sticky lg:top-28 space-y-6 lg:pr-8 lg:border-r lg:border-gray-100 relative z-[200]">
+              <div className="flex items-center gap-2 pb-2">
+                <Filter size={14} className="text-black" />
+                <span className="text-[11px] font-black uppercase tracking-widest text-black">Filter & Sort</span>
+              </div>
 
-            <div className="space-y-6">
-              {/* GSM Filter */}
-              <div className="space-y-2">
-                <span className="gsm-range-label !text-[11px] font-bold text-gray-400 uppercase tracking-widest block" style={{ fontSize: '11px' }}>Gsm Range</span>
-                {/* Free-text GSM input */}
-                <div className={`flex items-center gap-2 border rounded-xl px-4 py-2.5 w-full transition-all ${gsmInput ? 'border-[#57AD43] bg-[#57AD43]/5' : 'border-emerald-100/60 bg-white/40 shadow-[0_8px_20px_rgba(87,173,67,0.03)] hover:border-[#57AD43] backdrop-blur-sm'
-                  }`}>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="Type GSM e.g. 220"
-                    value={gsmInput}
-                    onChange={e => {
-                      setGsmInput(e.target.value);
-                      if (e.target.value) setSelectedGsm(""); // clear dropdown when typing
-                    }}
-                    className={`gsm-input-field flex-1 bg-transparent !text-[11px] font-medium uppercase tracking-wider outline-none placeholder:text-gray-300 ${gsmInput ? 'text-[#57AD43]' : 'text-black'
-                      }`}
-                    style={{ fontSize: '11px' }}
+              <div className="space-y-6">
+                {/* GSM Filter */}
+                <div className="space-y-2">
+                  <span className="gsm-range-label !text-[11px] font-bold text-gray-400 uppercase tracking-widest block" style={{ fontSize: '11px' }}>Gsm Range</span>
+                  {/* Free-text GSM input */}
+                  <div className={`flex items-center gap-2 border rounded-xl px-4 py-2.5 w-full transition-all ${gsmInput ? 'border-[#57AD43] bg-[#57AD43]/5' : 'border-emerald-100/60 bg-white/40 shadow-[0_8px_20px_rgba(87,173,67,0.03)] hover:border-[#57AD43] backdrop-blur-sm'
+                    }`}>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="Type GSM e.g. 220"
+                      value={gsmInput}
+                      onChange={e => {
+                        setGsmInput(e.target.value);
+                        if (e.target.value) setSelectedGsm(""); // clear dropdown when typing
+                      }}
+                      className={`gsm-input-field flex-1 bg-transparent !text-[11px] font-medium uppercase tracking-wider outline-none placeholder:text-gray-300 ${gsmInput ? 'text-[#57AD43]' : 'text-black'
+                        }`}
+                      style={{ fontSize: '11px' }}
+                    />
+                    {gsmInput && (
+                      <button
+                        onClick={() => setGsmInput("")}
+                        className="text-gray-300 hover:text-[#57AD43] transition-colors text-[10px] shrink-0"
+                      >✕</button>
+                    )}
+                  </div>
+                  {/* OR label */}
+                  <div className="flex items-center gap-2 py-0.5">
+                    <div className="flex-1 h-px bg-gray-100" />
+                    <span className="gsm-or-range-label !text-[11px] font-bold text-gray-300 uppercase tracking-widest" style={{ fontSize: '11px' }}>or range</span>
+                    <div className="flex-1 h-px bg-gray-100" />
+                  </div>
+                  <FilterDropdown
+                    label={selectedGsm || "All GSM"}
+                    options={gsmOptions}
+                    onSelect={(val) => { setSelectedGsm(val); setGsmInput(""); }}
+                    active={!!selectedGsm && selectedGsm !== "All GSM" && !gsmInput}
                   />
-                  {gsmInput && (
-                    <button
-                      onClick={() => setGsmInput("")}
-                      className="text-gray-300 hover:text-[#57AD43] transition-colors text-[10px] shrink-0"
-                    >✕</button>
-                  )}
                 </div>
-                {/* OR label */}
-                <div className="flex items-center gap-2 py-0.5">
-                  <div className="flex-1 h-px bg-gray-100" />
-                  <span className="gsm-or-range-label !text-[11px] font-bold text-gray-300 uppercase tracking-widest" style={{ fontSize: '11px' }}>or range</span>
-                  <div className="flex-1 h-px bg-gray-100" />
+
+                {/* Color Filter */}
+                <div className="space-y-2">
+                  <span className="text-[8.5px] font-bold text-gray-400 uppercase tracking-widest block">Color Palette</span>
+                  <SearchableFilterDropdown
+                    label={selectedColor || "All Colors"}
+                    options={colorOptions}
+                    onSelect={setSelectedColor}
+                    active={!!selectedColor && selectedColor !== "All Colors"}
+                  />
                 </div>
-                <FilterDropdown
-                  label={selectedGsm || "All GSM"}
-                  options={gsmOptions}
-                  onSelect={(val) => { setSelectedGsm(val); setGsmInput(""); }}
-                  active={!!selectedGsm && selectedGsm !== "All GSM" && !gsmInput}
-                />
+
+                {/* Sort Matrix */}
+                <div className="space-y-2">
+                  <span className="text-[8.5px] font-bold text-gray-400 uppercase tracking-widest block">Sort Matrix</span>
+                  <SortDropdown
+                    label={sortBy}
+                    options={sortOptions}
+                    onSelect={setSortBy}
+                  />
+                </div>
               </div>
 
-              {/* Color Filter */}
-              <div className="space-y-2">
-                <span className="text-[8.5px] font-bold text-gray-400 uppercase tracking-widest block">Color Palette</span>
-                <SearchableFilterDropdown
-                  label={selectedColor || "All Colors"}
-                  options={colorOptions}
-                  onSelect={setSelectedColor}
-                  active={!!selectedColor && selectedColor !== "All Colors"}
-                />
-              </div>
-
-              {/* Sort Matrix */}
-              <div className="space-y-2">
-                <span className="text-[8.5px] font-bold text-gray-400 uppercase tracking-widest block">Sort Matrix</span>
-                <SortDropdown
-                  label={sortBy}
-                  options={sortOptions}
-                  onSelect={setSortBy}
-                />
-              </div>
+              {((selectedGsm && selectedGsm !== "All GSM") || (gsmInput && gsmInput.trim() !== "") || (selectedColor && selectedColor !== "All Colors") || (sortBy && sortBy !== "Latest Selection") || categoryParam) ? (
+                <div className="pt-4">
+                  <button
+                    onClick={() => {
+                      setSelectedGsm("");
+                      setGsmInput("");
+                      setSelectedColor("");
+                      setSortBy("Latest Selection");
+                      if (categoryParam) {
+                        router.push(pathname);
+                      }
+                    }}
+                    className="reset-filters-btn w-full flex items-center justify-center gap-2 border border-emerald-100/60 bg-white/40 shadow-[0_8px_20px_rgba(87,173,67,0.03)] rounded-xl px-5 py-3 !text-[11px] font-medium text-[#435C46] uppercase tracking-wider hover:border-[#57AD43] hover:bg-emerald-50/20 backdrop-blur-sm transition-all cursor-pointer"
+                    style={{ fontSize: '11px' }}
+                  >
+                    Reset Filters
+                  </button>
+                </div>
+              ) : null}
             </div>
+          </div>
 
-            {((selectedGsm && selectedGsm !== "All GSM") || (gsmInput && gsmInput.trim() !== "") || (selectedColor && selectedColor !== "All Colors") || (sortBy && sortBy !== "Latest Selection") || categoryParam) ? (
-              <div className="pt-4">
+          {/* Product Grid (Right Column on Desktop, stacked underneath filters on Mobile) */}
+          <div className="lg:col-span-3 order-2 lg:order-2">
+            {(categoryParam || queryParam) && (
+              <div className="mb-8 flex flex-wrap items-center gap-3 bg-emerald-50/20 border border-emerald-100/60 rounded-2xl px-5 py-3 backdrop-blur-sm">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Active Filters:</span>
+                {categoryParam && (
+                  <span className="text-[10px] font-black text-[#57AD43] uppercase tracking-widest bg-[#57AD43]/10 px-3 py-1 rounded-full">
+                    Category: {formatCategoryName(categoryParam)}
+                  </span>
+                )}
+                {queryParam && (
+                  <span className="text-[10px] font-black text-[#57AD43] uppercase tracking-widest bg-[#57AD43]/10 px-3 py-1 rounded-full">
+                    Search: "{queryParam}"
+                  </span>
+                )}
                 <button
                   onClick={() => {
-                    setSelectedGsm("");
-                    setGsmInput("");
-                    setSelectedColor("");
-                    setSortBy("Latest Selection");
-                    if (categoryParam) {
-                      router.push(pathname);
-                    }
+                    router.push(pathname);
                   }}
-                  className="reset-filters-btn w-full flex items-center justify-center gap-2 border border-emerald-100/60 bg-white/40 shadow-[0_8px_20px_rgba(87,173,67,0.03)] rounded-xl px-5 py-3 !text-[11px] font-medium text-[#435C46] uppercase tracking-wider hover:border-[#57AD43] hover:bg-emerald-50/20 backdrop-blur-sm transition-all cursor-pointer"
-                  style={{ fontSize: '11px' }}
+                  className="ml-auto !text-[10px] font-bold uppercase tracking-widest text-[#435C46] hover:text-[#57AD43] transition-colors border-b border-transparent hover:border-[#57AD43] pb-0.5"
                 >
-                  Reset Filters
+                  Clear All
                 </button>
               </div>
-            ) : null}
-          </div>
-        </div>
+            )}
 
-        {/* Product Grid (Right Column on Desktop, stacked underneath filters on Mobile) */}
-        <div className="lg:col-span-3 order-2 lg:order-2">
-          {(categoryParam || queryParam) && (
-            <div className="mb-8 flex flex-wrap items-center gap-3 bg-emerald-50/20 border border-emerald-100/60 rounded-2xl px-5 py-3 backdrop-blur-sm">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Active Filters:</span>
-              {categoryParam && (
-                <span className="text-[10px] font-black text-[#57AD43] uppercase tracking-widest bg-[#57AD43]/10 px-3 py-1 rounded-full">
-                  Category: {formatCategoryName(categoryParam)}
-                </span>
-              )}
-              {queryParam && (
-                <span className="text-[10px] font-black text-[#57AD43] uppercase tracking-widest bg-[#57AD43]/10 px-3 py-1 rounded-full">
-                  Search: "{queryParam}"
-                </span>
-              )}
-              <button
-                onClick={() => {
-                  router.push(pathname);
-                }}
-                className="ml-auto !text-[10px] font-bold uppercase tracking-widest text-[#435C46] hover:text-[#57AD43] transition-colors border-b border-transparent hover:border-[#57AD43] pb-0.5"
-              >
-                Clear All
-              </button>
-            </div>
-          )}
-
-          {paginatedFabrics.length === 0 ? (
-            <div className="flex flex-col items-center justify-center min-h-[400px] w-full gap-6 text-center">
-              <p className="text-xl font-black uppercase tracking-tighter text-gray-300">No matches found for these filters</p>
-              <button
-                onClick={() => { setSelectedGsm("All GSM"); setSelectedColor("All Colors"); }}
-                className="text-xs font-black uppercase tracking-widest text-[#57AD43] border-b border-[#57AD43] pb-1"
-              >
-                Clear All Selections
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 md:gap-x-8 gap-y-4 md:gap-y-12 mt-4">
-                {paginatedFabrics.map((fabric) => (
-                  <FabricCard
-                    key={fabric.id}
-                    id={fabric.id}
-                    name={fabric.name}
-                    price={fabric.price}
-                    gsm={fabric.gsm}
-                    image={fabric.image}
-                    variantId={fabric.variantId}
-                    catalogMode={true}
-                    inventory={fabric.totalInventory}
-                  />
-                ))}
+            {paginatedFabrics.length === 0 ? (
+              <div className="flex flex-col items-center justify-center min-h-[400px] w-full gap-6 text-center">
+                <p className="text-xl font-black uppercase tracking-tighter text-gray-300">No matches found for these filters</p>
+                <button
+                  onClick={() => { setSelectedGsm("All GSM"); setSelectedColor("All Colors"); }}
+                  className="text-xs font-black uppercase tracking-widest text-[#57AD43] border-b border-[#57AD43] pb-1"
+                >
+                  Clear All Selections
+                </button>
               </div>
-
-              {/* Pagination Controls */}
-              {totalPages > 1 && (
-                <div className="flex justify-center items-center gap-1.5 md:gap-3 mt-8 md:mt-24 mb-4 md:mb-12">
-                  <button
-                    onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
-                    disabled={currentPage === 1}
-                    className="h-7 w-7 md:h-10 md:w-10 flex items-center justify-center rounded-full border border-emerald-100/60 text-[#435C46]/60 hover:border-[#57AD43] hover:text-[#57AD43] transition-all disabled:opacity-30 disabled:hover:border-emerald-100/60 disabled:hover:text-[#435C46]/60"
-                  >
-                    <ChevronLeft className="w-3 h-3 md:w-4 md:h-4" />
-                  </button>
-
-                  {Array.from({ length: totalPages }, (_, i) => i + 1)
-                    .filter(p => {
-                      return p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1;
-                    })
-                    .map((page, index, array) => {
-                      const showEllipsis = index > 0 && page - array[index - 1] > 1;
-                      return (
-                        <div key={page} className="flex items-center gap-1.5 md:gap-3">
-                          {showEllipsis && <span className="text-gray-300 text-[8px] md:text-base">...</span>}
-                          <button
-                            onClick={() => handlePageChange(page)}
-                            className={`h-7 w-7 md:h-10 md:w-10 flex items-center justify-center text-[8px] md:text-[11px] font-black transition-all rounded-full border ${currentPage === page
-                              ? "bg-black text-white border-black shadow-[0_4px_12px_rgba(0,0,0,0.15)]"
-                              : "bg-white text-[#435C46]/60 border-emerald-100/60 hover:border-[#57AD43] hover:text-[#57AD43]"
-                              }`}
-                          >
-                            {page}
-                          </button>
-                        </div>
-                      );
-                    })}
-
-                  <button
-                    onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
-                    disabled={currentPage === totalPages}
-                    className="h-7 w-7 md:h-10 md:w-10 flex items-center justify-center rounded-full border border-emerald-100/60 text-[#435C46]/60 hover:border-[#57AD43] hover:text-[#57AD43] transition-all disabled:opacity-30 disabled:hover:border-emerald-100/60 disabled:hover:text-[#435C46]/60"
-                  >
-                    <ChevronRight className="w-3 h-3 md:w-4 md:h-4" />
-                  </button>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 md:gap-x-8 gap-y-4 md:gap-y-12 mt-4">
+                  {paginatedFabrics.map((fabric) => (
+                    <FabricCard
+                      key={fabric.id}
+                      id={fabric.id}
+                      name={fabric.name}
+                      price={fabric.price}
+                      gsm={fabric.gsm}
+                      image={fabric.image}
+                      variantId={fabric.variantId}
+                      catalogMode={true}
+                      inventory={fabric.totalInventory}
+                    />
+                  ))}
                 </div>
-              )}
-            </>
-          )}
-        </div>
 
+                {/* Pagination Controls */}
+                {totalPages > 1 && (
+                  <div className="flex justify-center items-center gap-1.5 md:gap-3 mt-8 md:mt-24 mb-4 md:mb-12">
+                    <button
+                      onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
+                      disabled={currentPage === 1}
+                      className="h-7 w-7 md:h-10 md:w-10 flex items-center justify-center rounded-full border border-emerald-100/60 text-[#435C46]/60 hover:border-[#57AD43] hover:text-[#57AD43] transition-all disabled:opacity-30 disabled:hover:border-emerald-100/60 disabled:hover:text-[#435C46]/60"
+                    >
+                      <ChevronLeft className="w-3 h-3 md:w-4 md:h-4" />
+                    </button>
+
+                    {Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter(p => {
+                        return p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1;
+                      })
+                      .map((page, index, array) => {
+                        const showEllipsis = index > 0 && page - array[index - 1] > 1;
+                        return (
+                          <div key={page} className="flex items-center gap-1.5 md:gap-3">
+                            {showEllipsis && <span className="text-gray-300 text-[8px] md:text-base">...</span>}
+                            <button
+                              onClick={() => handlePageChange(page)}
+                              className={`h-7 w-7 md:h-10 md:w-10 flex items-center justify-center text-[8px] md:text-[11px] font-black transition-all rounded-full border ${currentPage === page
+                                ? "bg-black text-white border-black shadow-[0_4px_12px_rgba(0,0,0,0.15)]"
+                                : "bg-white text-[#435C46]/60 border-emerald-100/60 hover:border-[#57AD43] hover:text-[#57AD43]"
+                                }`}
+                            >
+                              {page}
+                            </button>
+                          </div>
+                        );
+                      })}
+
+                    <button
+                      onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
+                      disabled={currentPage === totalPages}
+                      className="h-7 w-7 md:h-10 md:w-10 flex items-center justify-center rounded-full border border-emerald-100/60 text-[#435C46]/60 hover:border-[#57AD43] hover:text-[#57AD43] transition-all disabled:opacity-30 disabled:hover:border-emerald-100/60 disabled:hover:text-[#435C46]/60"
+                    >
+                      <ChevronRight className="w-3 h-3 md:w-4 md:h-4" />
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+        </div>
       </div>
-    </div>
     </>
   );
 }

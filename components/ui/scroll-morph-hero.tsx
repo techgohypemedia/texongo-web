@@ -184,7 +184,7 @@ const FabricCard = React.memo(({
 FabricCard.displayName = "FabricCard";
 
 const KNIT_STYLE_IMAGE_BY_NAME: Record<(typeof KNIT_STYLE_ITEMS)[number], string> = {
-    "Single Jersey": "https://texongo.com/wp-content/uploads/2025/12/Single-Jersey_20241215064031pm.png",
+    "Single Jersey": "/category/fabric-single-jersey-solid.png",
     "French Terry": "https://texongo.com/wp-content/uploads/2025/12/Terry_20241215064032pm.png",
     "Fleece": "https://texongo.com/wp-content/uploads/2025/09/Fleece_20241215064034pm.png",
     "Rib": "https://texongo.com/wp-content/uploads/2025/12/Rib_20241215064030pm.png",
@@ -368,7 +368,9 @@ function buildCategoryCards(
         
         const collectionHandle = collection ? collection.handle : name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
         
-        const imgSrc = (collection?.image && collection.image !== "") ? collection.image : ((product?.image && product.image !== "") ? product.image : "");
+        const imgSrc = name === "Single Jersey"
+            ? "/category/fabric-single-jersey-solid.png"
+            : ((collection?.image && collection.image !== "") ? collection.image : ((product?.image && product.image !== "") ? product.image : ""));
 
         cards.push({
             name, // we keep the category name for the label

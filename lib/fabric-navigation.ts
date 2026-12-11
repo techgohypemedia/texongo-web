@@ -8,7 +8,6 @@ export const KNIT_STYLE_ITEMS = [
   "Interlock",
   "Waffle",
   "Jacquard",
-  "Stripes",
   "Corduroy Vellour",
   "Printed",
   "Shiffly",

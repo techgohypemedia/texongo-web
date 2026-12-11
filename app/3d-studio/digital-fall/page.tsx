@@ -21,11 +21,7 @@ function FallCard({ id }: { id: number }) {
   const [isError, setIsError] = useState(false);
 
   const fabricData = getFabricData(id.toString());
-  const [videoSrc, setVideoSrc] = useState("");
-
-  useEffect(() => {
-    setVideoSrc(`/digital-fall-fixed/${id}.mp4`);
-  }, [id]);
+  const videoSrc = `/digital-fall-fixed/${id}.mp4`;
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -41,8 +37,20 @@ function FallCard({ id }: { id: number }) {
     return () => observer.disconnect();
   }, [id]);
 
-  const handleMouseEnter = () => { if (videoRef.current && isLoaded) videoRef.current.play().catch(() => { }); };
-  const handleMouseLeave = () => { if (videoRef.current) { videoRef.current.pause(); videoRef.current.currentTime = 0; } };
+  const handleMouseEnter = () => {
+    if (videoRef.current && isLoaded) {
+      videoRef.current.currentTime = 0;
+      videoRef.current.play().catch(() => { });
+    }
+  };
+  const handleMouseLeave = () => {
+    if (videoRef.current) {
+      videoRef.current.pause();
+      if (videoRef.current.duration) {
+        videoRef.current.currentTime = videoRef.current.duration;
+      }
+    }
+  };
 
   const handleError = () => {
     setIsError(true);
@@ -86,10 +94,15 @@ function FallCard({ id }: { id: number }) {
             muted
             loop
             playsInline
-            preload="metadata"
+            preload="auto"
+            onLoadedMetadata={() => {
+              if (videoRef.current && videoRef.current.duration) {
+                videoRef.current.currentTime = videoRef.current.duration;
+              }
+            }}
             onLoadedData={() => setIsLoaded(true)}
             onError={handleError}
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+            className="absolute inset-0 w-full h-full object-cover"
           />
         )}
 
@@ -168,7 +181,7 @@ export default function DigitalFallPage() {
   return (
     <main className="min-h-screen bg-white text-[#111111]">
       <PageHero subtitle="3D Studio" mainTitle="Digital" accentTitle="Fall" />
-      
+
       <div className="max-w-[1440px] mx-auto px-6 lg:px-10 text-center mt-2">
         <motion.p
           initial={{ opacity: 0, y: 15 }}
