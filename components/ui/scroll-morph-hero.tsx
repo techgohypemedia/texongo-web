@@ -370,7 +370,9 @@ function buildCategoryCards(
         
         const imgSrc = name === "Single Jersey"
             ? "/category/fabric-single-jersey-solid.png"
-            : ((collection?.image && collection.image !== "") ? collection.image : ((product?.image && product.image !== "") ? product.image : ""));
+            : name === "French Terry"
+                ? "/category/fabric-french-terry.png"
+                : ((collection?.image && collection.image !== "") ? collection.image : ((product?.image && product.image !== "") ? product.image : ""));
 
         cards.push({
             name, // we keep the category name for the label

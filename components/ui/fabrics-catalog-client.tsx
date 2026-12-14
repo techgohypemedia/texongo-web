@@ -258,13 +258,13 @@ export function FabricsCatalogClient({ initialFabrics }: FabricsCatalogClientPro
       });
   }, [fabrics, selectedGsm, gsmInput, selectedColor, sortBy, categoryParam, queryParam]);
 
-  // For Single Jersey page only: repeat existing displayed images for any fabric missing an image
+  // Repeat existing displayed images for any fabric missing an image
   // (stripe products get stripe images, non-stripe products get solid/non-stripe images)
   const displayFabrics = useMemo(() => {
-    const normCat = categoryParam.toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (normCat !== "singlejersey") return filteredFabrics;
-
-    const withImages = filteredFabrics.filter((f) => f.image && f.image !== "");
+    const filteredWithImages = filteredFabrics.filter((f) => f.image && f.image !== "");
+    const withImages = filteredWithImages.length > 0
+      ? filteredWithImages
+      : fabrics.filter((f) => f.image && f.image !== "");
 
     const stripeImages = withImages
       .filter((f) => f.name.toLowerCase().includes("stripe"))
@@ -289,7 +289,7 @@ export function FabricsCatalogClient({ initialFabrics }: FabricsCatalogClientPro
         : pool[solidIdx++ % pool.length];
       return { ...f, image: fallbackImage };
     });
-  }, [filteredFabrics, categoryParam]);
+  }, [filteredFabrics, fabrics]);
 
   // Pagination Logic
   const totalPages = Math.ceil(displayFabrics.length / ITEMS_PER_PAGE);
