@@ -193,7 +193,6 @@ const KNIT_STYLE_IMAGE_BY_NAME: Record<(typeof KNIT_STYLE_ITEMS)[number], string
     "Interlock": "/arrivals/prod-cotton-spandex-interlock.png",
     "Waffle": "https://texongo.com/wp-content/uploads/2025/08/Waffle_20241215064033pm.png",
     "Jacquard": "https://texongo.com/wp-content/uploads/2025/12/Jacquard_20241215064035pm.png",
-    "Stripes": "/category/fabric-french-terry.png",
     "Corduroy Vellour": "/category/fabric-single-jersey.png",
     "Printed": "https://texongo.com/wp-content/uploads/2025/10/M9K4S107_3-600x600-1-300x300.jpg",
     "Shiffly": "https://texongo.com/wp-content/uploads/2025/10/M9K4S107_3-600x600-1-300x300.jpg",
